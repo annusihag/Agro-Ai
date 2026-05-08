@@ -10,7 +10,7 @@ import type {
   UserDashboardSummary,
 } from "@/types/api";
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: BodyInit | object | null;
@@ -29,6 +29,7 @@ export class ApiRequestError extends Error {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers(options.headers ?? {});
   const isFormData = options.body instanceof FormData;
+  const requestUrl = API_BASE_URL ? `${API_BASE_URL}${path}` : path;
 
   if (!isFormData && options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -38,14 +39,20 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers.set("Authorization", `Bearer ${options.token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-    body:
-      !options.body || isFormData || typeof options.body === "string"
-        ? (options.body as BodyInit | null | undefined)
-        : JSON.stringify(options.body),
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(requestUrl, {
+      ...options,
+      headers,
+      body:
+        !options.body || isFormData || typeof options.body === "string"
+          ? (options.body as BodyInit | null | undefined)
+          : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new ApiRequestError("Cannot connect to the backend API. Start the backend server and try again.", 0);
+  }
 
   const text = await response.text();
   const payload = text ? JSON.parse(text) : null;

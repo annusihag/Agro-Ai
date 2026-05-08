@@ -17,6 +17,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8080",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
     ]
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", case_sensitive=False)
@@ -40,6 +42,10 @@ class Settings(BaseSettings):
     @property
     def ml_artifacts_dir(self) -> Path:
         return self.project_root / "ml" / "artifacts"
+
+    @property
+    def frontend_dist_dir(self) -> Path:
+        return self.project_root / "dist"
 
 
 @lru_cache
